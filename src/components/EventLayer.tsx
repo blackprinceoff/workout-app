@@ -34,7 +34,7 @@ export function EventLayer({ events }: { events: GameEvent[] }) {
             e.type === 'achievement' ? (
               e.achievementId === 'boss_week' ? (
                 <Toast key={e.achievementId} index={i}>
-                  <Trophy size={18} color="var(--gold)" /> Боса тижня переможено! «Переможець тижня» 👑
+                  <Trophy size={18} color="var(--gold)" /> Боса тижня переможено! «Переможець тижня»
                 </Toast>
               ) : (
                 <AchievementToast key={e.achievementId} id={e.achievementId} index={i} />

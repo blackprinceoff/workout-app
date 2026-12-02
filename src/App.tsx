@@ -5,17 +5,19 @@ import { Dashboard } from './pages/Dashboard'
 import { Quests } from './pages/Quests'
 import { Progress } from './pages/Progress'
 import { Achievements } from './pages/Achievements'
+import { Library } from './pages/Library'
 import { Settings } from './pages/Settings'
 import { Flame, NAV_ICONS, Swords, type LucideIcon } from './components/Glyphs'
 import { classNameFor, levelInfo } from './game/leveling'
 
-type PageKey = 'dashboard' | 'quests' | 'progress' | 'achievements' | 'settings'
+type PageKey = 'dashboard' | 'quests' | 'progress' | 'achievements' | 'library' | 'settings'
 
 const NAV: { key: PageKey; label: string; icon: LucideIcon }[] = [
   { key: 'dashboard', label: 'Персонаж', icon: Swords },
   { key: 'quests', label: 'Квести', icon: NAV_ICONS.quests },
   { key: 'progress', label: 'Прогрес', icon: NAV_ICONS.progress },
   { key: 'achievements', label: 'Трофеї', icon: NAV_ICONS.achievements },
+  { key: 'library', label: 'Довідник', icon: NAV_ICONS.library },
   { key: 'settings', label: 'Налаштування', icon: NAV_ICONS.settings },
 ]
 
@@ -99,6 +101,7 @@ function Shell() {
           {page === 'quests' && <Quests />}
           {page === 'progress' && <Progress />}
           {page === 'achievements' && <Achievements />}
+          {page === 'library' && <Library />}
           {page === 'settings' && <Settings />}
         </main>
       </div>

@@ -9,8 +9,8 @@
 # them first (see the iteration prompts). A checkpoint commit preserves anything
 # still dirty when the run hard-stops at the global deadline.
 #
-# Usage:  .\скрипт\run-improve.ps1 -Minutes 60            (inside project)
-#         .\скрипт\run-improve.ps1 -Minutes 120 -IterMinutes 10          # 2h, 10-min iterations
+# Usage:  .\скрипт\run-improve.ps1 -Minutes 60            (inside project, ~4 deep iterations)
+#         .\скрипт\run-improve.ps1 -Minutes 120 -IterMinutes 15          # 2h, 15-min iterations
 #         .\скрипт\run-improve.ps1 -Minutes 360 -IterMinutes 20 -Rpm 12 -MaxRequests 900
 #
 # Budgets (defaults sized for a Gemini free-tier plan: 15 rpm / 1000 req/day):
@@ -34,7 +34,7 @@
 # Requires: opencode in PATH, agent `.opencode/agents/improver.md`, AUTO_IMPROVE.md
 param(
     [int]$Minutes = 60,
-    [int]$IterMinutes = 8,
+    [int]$IterMinutes = 15,
     [string]$Project = (Get-Location).Path,
     [string]$Agent = 'improver',
     [string]$SessionId = '',
@@ -176,7 +176,7 @@ function Test-CarrySession {
 
 function Test-GreenTree {
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $false }
-    $dirty = @(& git -C $Project status --porcelain --untracked-files=no 2>&1)
+    $dirty = @(& git -C $Project status --porcelain --untracked-files=normal 2>&1)
     return ($LASTEXITCODE -eq 0 -and $dirty.Count -eq 0)
 }
 
@@ -199,9 +199,9 @@ function Invoke-Run([string]$Msg, [bool]$Final) {
     Write-Host ("[{0}] {1}: launching opencode..." -f $script:iterCount, $tag) -ForegroundColor Yellow
 
     if (Get-Command git -ErrorAction SilentlyContinue) {
-        $dirty = @(& git -C $Project status --porcelain --untracked-files=no 2>&1)
+        $dirty = @(& git -C $Project status --porcelain --untracked-files=normal 2>&1)
         if ($LASTEXITCODE -eq 0 -and $dirty.Count -gt 0) {
-            Write-Host ("  carrying over unfinished work (tracked x{0}) - agent must commit it first." -f $dirty.Count) -ForegroundColor Yellow
+            Write-Host ("  carrying over unfinished work (changes x{0}) - agent must finish & commit it first." -f $dirty.Count) -ForegroundColor Yellow
             ($dirty | Select-Object -First 8) | ForEach-Object { Write-Host ("      " + $_) -ForegroundColor DarkGray }
         }
     }
@@ -233,7 +233,7 @@ function Invoke-Run([string]$Msg, [bool]$Final) {
         while (-not $p.HasExited -and $procSw.Elapsed -lt $graceEnd) {
             Start-Sleep -Seconds 20
             if (Get-Command git -ErrorAction SilentlyContinue) {
-                $dirty = @(& git -C $Project status --porcelain --untracked-files=no 2>&1)
+                $dirty = @(& git -C $Project status --porcelain --untracked-files=normal 2>&1)
                 if ($LASTEXITCODE -eq 0 -and $dirty.Count -eq 0) {
                     $cleanStreak++
                     if ($cleanStreak -ge 3) {
@@ -307,16 +307,16 @@ try {
         }
 
         if ($isFinal) {
-            $finalGuard = " If the session summary is already committed, do NOT create any more commits - just verify everything is green and stop."
+            $finalGuard = " If the session summary is already committed and working tree is clean, do NOT create empty commits - just verify everything is green and stop."
             if ($budgetExhausted) {
-                $msg = "FINAL ITERATION - the usage budget is almost spent (requests=$($usage.requests)/$MaxRequests). Finish the current improvement to a GREEN state (npm run test / lint / build), make the final commit and push, update AUTO_IMPROVE.md with the session summary and stop. Do not start new large tasks." + $finalGuard
+                $msg = "FINAL ITERATION - the usage budget is almost spent (requests=$($usage.requests)/$MaxRequests). Finish any unfinished feature/epic in the working tree to a full GREEN state (npm run test && npm run lint && npm run build), ensure zero emojis/any/console.log, make a clean cohesive commit and git push origin main, update AUTO_IMPROVE.md with the session summary, and stop. Do not start a brand new large epic." + $finalGuard
             } else {
-                $msg = "FINAL ITERATION - almost out of time. Finish the current improvement to a GREEN state (npm run test / lint / build), make the final commit and push, update AUTO_IMPROVE.md with the session summary and stop. Do not start new large tasks." + $finalGuard
+                $msg = "FINAL ITERATION - almost out of time. Finish any unfinished feature/epic in the working tree (or implement one complete, self-contained epic phase if the tree is clean) to a full GREEN state (npm run test && npm run lint && npm run build), ensure zero emojis/any/console.log, make a clean cohesive commit and git push origin main, update AUTO_IMPROVE.md with the session summary, and stop." + $finalGuard
             }
         } elseif ($iterCount -eq 0) {
-            $msg = "First pass - IF 'git status --porcelain --untracked-files=no' shows uncommitted changes carried over from a previous session, FINISH and commit them FIRST (check git diff, run the checks, commit). Then take a BROAD look at the whole project: README, NOTES.md, GAME_DESIGN.md, AUTO_IMPROVE.md, the code under src/ and tests/. Understand what already works. Then pick the first most valuable quick improvement from the AUTO_IMPROVE.md queue (or find new ones), implement ONE, run checks (npm run test && npm run lint && npm run build), commit and push, update the journal."
+            $msg = "First pass as Senior FitQuest Engineer. 1) Check 'git status --porcelain': if there is unfinished WIP from a prior run, review it and finish/commit it cleanly first. 2) Read AUTO_IMPROVE.md, GAME_DESIGN.md, and load the 'fitquest-standards' skill. 3) We are building a flagship RPG fitness project with Senior-level clean modular code (NO emojis anywhere in src/, NO comments/any/console.log, NO dumping code into 1500-line pages - extract modules into src/game/ and src/components/<feature>/). 4) Do NOT waste time on trivial 1-button tweaks. Pick the highest-priority unchecked Epic (starting with Priority 0 if open, otherwise Priority 1) from AUTO_IMPROVE.md and deliver a COMPLETE vertical slice (domain logic + state/STATE_VERSION migration if needed + modular UI wired into the app + unit tests). 5) Verify npm run test && npm run lint && npm run build and emoji-free check, make a cohesive multi-file commit + git push origin main, and update AUTO_IMPROVE.md."
         } else {
-            $msg = "Autonomous iteration $($iterCount + 1). IF 'git status --porcelain --untracked-files=no' shows uncommitted changes carried over from the previous session, FINISH and commit them FIRST (git diff, run the checks, commit, push). Then read AUTO_IMPROVE.md and continue the improvement cycle: implement the next improvement, run checks (npm run test && npm run lint && npm run build), commit and push, update the journal, then find another improvement."
+            $msg = "Autonomous Senior Iteration $($iterCount + 1). 1) Check 'git status --porcelain': if unfinished WIP exists, complete and commit it first. 2) Read AUTO_IMPROVE.md and load the 'fitquest-standards' skill. 3) Pick the next highest-priority unchecked Epic or Epic phase from AUTO_IMPROVE.md and build a substantial, complete vertical slice across multiple cohesive files (clean logic in src/game/, state/migration if needed, modular components in src/components/<feature>/, wired UI, thorough vitest tests). Strictly NO emojis in src/, NO any, NO comments, NO trivial micro-tweaks. 4) Pass npm run test && npm run lint && npm run build, commit + git push origin main, update AUTO_IMPROVE.md, and keep building if time remains."
         }
 
         $result = Invoke-Run -Msg $msg -Final $isFinal
@@ -361,9 +361,9 @@ if ($script:stoppedNoop) {
 # End of run: if a hard stop caught the agent mid-work, checkpoint the leftover
 # tracked changes so nothing is lost. Never stash them - they stay on the branch.
 if (Get-Command git -ErrorAction SilentlyContinue) {
-    $dirty = @(& git -C $Project status --porcelain --untracked-files=no 2>&1)
+    $dirty = @(& git -C $Project status --porcelain --untracked-files=normal 2>&1)
     if ($LASTEXITCODE -eq 0 -and $dirty.Count -gt 0) {
-        Write-Host ("Checkpointing {0} uncommitted tracked change(s) so nothing is lost..." -f $dirty.Count) -ForegroundColor Yellow
+        Write-Host ("Checkpointing {0} uncommitted change(s) so nothing is lost..." -f $dirty.Count) -ForegroundColor Yellow
         try {
             & git -C $Project add -A 2>&1 | Out-Null
             & git -C $Project commit -m "improver: checkpoint @ run end (preserved WIP)" 2>&1 | Out-Null

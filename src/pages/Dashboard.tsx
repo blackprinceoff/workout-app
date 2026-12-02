@@ -332,8 +332,8 @@ export function Dashboard({ onNavigate }: { onNavigate: (page: string) => void }
             Основних виконано: {mainDone}/{mainTotal}. Виконай хоча б один, щоб серія не перервалась.
           </div>
           <div style={{ display: 'flex', gap: 16, fontSize: 13, color: 'var(--text-dim)', marginBottom: 14 }}>
-            <span>✨ XP сьогодні: <strong style={{ color: 'var(--gold-bright)' }}>{todayXpSum}</strong></span>
-            <span>⚡ Енергія: <strong style={{ color: 'var(--gold-bright)' }}>{todayCalories} ккал</strong></span>
+            <span>XP сьогодні: <strong style={{ color: 'var(--gold-bright)' }}>{todayXpSum}</strong></span>
+            <span>Енергія: <strong style={{ color: 'var(--gold-bright)' }}>{todayCalories} ккал</strong></span>
           </div>
           <button className="btn btn-gold" onClick={() => onNavigate('quests')}>
             <ScrollText size={16} /> До квестів
