@@ -18,15 +18,14 @@
 
 ## Поточний стан коду (baseline)
 
-- Тести: `npm run test` — 170 passed (1 skipped калібрувальний), `npm run lint` — 0 errors і 0 warning у `src/` (лишився 1 наявний warning у `скрипт/proxy-throttle.cjs`), `npm run build` — OK.
+- Тести: `npm run test` — 197 passed (1 skipped калібрувальний), `npm run lint` — 0 errors і 0 warning у `src/` (лишився 1 наявний warning у `скрипт/proxy-throttle.cjs`), `npm run build` — OK.
 - `STATE_VERSION = 17` (`src/game/constants.ts`), `STORAGE_KEY = 'fitquest-state-v2'`.
-- Виявлений технічний борг (закрити в Пріоритеті 0):
-  - Монолітні сторінки: `Quests.tsx` (1470 рядків), `Dashboard.tsx` (803 рядки), `Settings.tsx` (663 рядки).
-- Закрито: `Progress.tsx` декомпозовано з 1580 до 100 рядків; `Library.tsx` підключено в навігацію; емодзі вичищено в усіх сторінках і `EventLayer.tsx`; `tests/standards.test.ts` тепер надійно ловить емодзі, `console.log` та `any`.
+- Виявлений технічний борг (поза Пріоритетом 0): монолітні сторінки `Dashboard.tsx` (803 рядки) і `Settings.tsx` (663 рядки).
+- Закрито: `Progress.tsx` декомпозовано з 1580 до 100 рядків, `Quests.tsx` — з 1470 до 110 рядків; `Library.tsx` підключено в навігацію; емодзі вичищено в усіх сторінках і `EventLayer.tsx`; `tests/standards.test.ts` тепер надійно ловить емодзі, `console.log` та `any`.
 
 ## Черга епіків (великі фічі та архітектура)
 
-### Пріоритет 0 — Архітектурний фундамент і зачистка боргу
+### Пріоритет 0 — Архітектурний фундамент і зачистка боргу ✔ (закрито)
 
 - [x] **Епік 0.1 — Підключення «Довідника вправ» + Тотальна зачистка емодзі + Guard-тест** ✔
   - Підключити `Library.tsx` у навігацію `src/App.tsx` (новий пункт меню «Довідник» з іконкою з `Glyphs.tsx`) і додати кнопку переходу з дашборду/квестів.
@@ -37,9 +36,10 @@
   - Новий чистий домен `src/game/analytics.ts` (активність, календар/місяць, вага/ІМТ/BMR, м’язовий і категоріальний баланс, вправи, дні тижня, архіви квестів/нотаток/води, віхи серії) та `src/game/reports.ts` (CSV/TXT-звіти), спільний `src/utils/download.ts`.
   - 13 модульних компонентів у `src/components/progress/` (`WeeklyActivityPanel`, `ActivityCalendar`, `ActivityMap`, `TrainingBalance`, `RecordsPanel`, `ExerciseFrequencyPanel`, `CareerPanel`, `WeightSection`, `HydrationSection`, `BodyMeasurementsSection`, `NotesJournal`, `QuestHistoryLog`, `ProgressSummary`); сторінка стала тонкою композицією на 100 рядків.
   - Усунуто обидва warning `react(preserve-manual-memoization)`; `tests/analytics.test.ts` додає 28 тестів на агрегатори та звіти.
-- [ ] **Епік 0.2B — Декомпозиція `Quests.tsx` (наступна фаза Пріоритету 0)**:
-  - Винести таймери/рутини/чек-ін із `Quests.tsx` (1470 рядків) у `src/components/quests/` (`WorkoutTimers.tsx`, `RoutinePicker.tsx`, `BodyCheckIn.tsx`, `CustomQuestForm.tsx`), скоротивши сторінку до ≤400 рядків.
-  - Винести чисту логіку таймерів, вибору рутини й чек-іну в `src/game/` та покрити юніт-тестами; зберегти всі поточні сценарії виконання/скасування квестів.
+- [x] **Епік 0.2B — Декомпозиція `Quests.tsx` + чистий `oxlint`** ✔:
+  - Сторінку скорочено з 1470 до 110 рядків: 11 модульних компонентів у `src/components/quests/` (`DayLoadPanel`, `BodyCheckIn`, `WorkoutTimers`, `QuestsWaterWidget`, `DayNote`, `QuestBanners`, `QuestBoard`, `QuestRow`, `CustomQuestSection`, `ExerciseCatalog`, `SickDayPanel`).
+  - Новий чистий домен: `src/game/timers.ts` (форматування часу + детермінована машина станів Tabata/HIIT) і `src/game/questBoard.ts` (фільтри/сортування квестів, шаблони й рутини, гідратаційні хелпери), безпечні сповіщення у `src/utils/notifications.ts`.
+  - `tests/timers.test.ts` і `tests/questBoard.test.ts` додають 27 тестів; усі поточні сценарії виконання/скасування квестів, таймерів, чек-іну й каталогу збережено; зайвий `eslint-disable` та емодзі-гліф видалення прибрано.
 
 ### Пріоритет 1 — Нові RPG-системи та великі фічі
 
@@ -76,6 +76,7 @@
 
 ## Історія останніх сесій
 
+- **(Autonomous Iteration 18, 2026-12-02)**: ✔ завершено Епік 0.2B і весь Пріоритет 0 — `Quests.tsx` декомпозовано з 1470 до 110 рядків у 11 компонентів `src/components/quests/`; нові чистий домен `src/game/timers.ts` + `src/game/questBoard.ts`, безпечні сповіщення `src/utils/notifications.ts` і 27 нових тестів; 197 тестів, лінт (0 warning у `src/`) і збірка зелені.
 - **(Autonomous Iteration 17, 2026-12-02)**: ✔ завершено Епік 0.2A — `Progress.tsx` декомпозовано з 1580 до 100 рядків: новий домен `src/game/analytics.ts` + `src/game/reports.ts`, 13 компонентів `src/components/progress/`, спільний download-хелпер і 28 нових тестів; обидва React Compiler warning усунено, 170 тестів, лінт і збірка зелені.
 - **(Autonomous Iteration 16, 2026-12-02)**: ✔ завершено Епік 1 — тижневі боси: новий модуль `src/game/bosses.ts`, стан `boss` + міграція `STATE_VERSION 17`, модульний UI `src/components/boss/` з SVG-сигілами, досягнення `boss_slayer`/`boss_veteran`, тести домену/редьюсера/міграції; заодно виправлено regex у `tests/standards.test.ts` та прибрано всі `as any`/`any` зі `src/`; 142 тести, лінт і збірка зелені.
 - **(Autonomous Iteration 5, 2026-12-02)**: ✔ успішно виконано Епік 0.1 (підключено довідник вправ `Library.tsx` до навігації `App.tsx`, додано суворий гвард-тест `tests/standards.test.ts` на відсутність `console.log` та `any`); усі 116 тестів, лінт та збірка успішно пройшли, виконано коміт `fa99d38` та push.
