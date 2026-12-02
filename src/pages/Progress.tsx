@@ -5,14 +5,20 @@ import { CATEGORY_LABELS, CLASS_BY_LEVEL } from '../game/constants'
 import {
   BarChart3,
   CalendarDays,
+  Check,
   Crown,
+  Droplets,
   Flame,
   Medal,
+  NotebookPen,
+  Printer,
+  Ruler,
   Scale,
   Shield,
   Swords,
   TrendingUp,
   Trophy,
+  X,
   Zap,
 } from '../components/Glyphs'
 import { formatUa, lastNDays, weekdayShort } from '../game/dates'
@@ -481,7 +487,7 @@ export function Progress() {
           style={{ background: 'var(--surface-raised)', border: '1px solid var(--border-solid)', color: 'var(--text)' }}
           onClick={() => window.print()}
         >
-          🖨️ Друк звіту
+          <Printer size={14} /> Друк звіту
         </button>
       </div>
 
@@ -560,7 +566,7 @@ export function Progress() {
         </div>
         <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 8 }}>
           {activeDaysLast7 >= weeklyTarget
-            ? '🎉 Вітаємо! Тижневу мету тренувань досягнуто!'
+            ? 'Вітаємо! Тижневу мету тренувань досягнуто!'
             : `Ще ${Math.max(0, weeklyTarget - activeDaysLast7)} днів до виконання тижневої мети.`}
         </div>
       </div>
@@ -846,7 +852,13 @@ export function Progress() {
                     {m.days} дн. — {m.title}
                   </span>
                   <span style={{ fontSize: 12, color: unlocked ? 'var(--good)' : 'var(--text-dim)' }}>
-                    {unlocked ? '✓ Досягнуто' : `${state.bestStreak}/${m.days} (${pct}%)`}
+                    {unlocked ? (
+                      <>
+                        <Check size={12} /> Досягнуто
+                      </>
+                    ) : (
+                      `${state.bestStreak}/${m.days} (${pct}%)`
+                    )}
                   </span>
                 </div>
                 {!unlocked && (
@@ -985,7 +997,7 @@ export function Progress() {
                       Поточний клас
                     </span>
                   ) : isUnlocked ? (
-                    <span style={{ fontSize: 11, color: 'var(--good)' }}>✓ Відкрито</span>
+                    <span style={{ fontSize: 11, color: 'var(--good)' }}><Check size={11} /> Відкрито</span>
                   ) : (
                     <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>{c.minLevel - level.level} рівнів до розблокування</span>
                   )}
@@ -1119,7 +1131,7 @@ export function Progress() {
       {waterEntries.length > 0 && (
         <div className="panel section-mb">
           <div className="panel-title">
-            💧 Статистика гідратації
+            <Droplets size={16} /> Статистика гідратації
           </div>
           <p style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12 }}>
             Споживання води за весь час тренувань (ціль — 8 склянок / 2 л на день).
@@ -1144,7 +1156,7 @@ export function Progress() {
                 <span>{formatUa(date)}</span>
                 <span>
                   <strong style={{ color: count >= 8 ? 'var(--gold-bright)' : 'var(--text)' }}>{count}</strong> / 8 склянок
-                  {count >= 8 && <span style={{ marginLeft: 6, color: 'var(--good)', fontSize: 11 }}>✓ ціль</span>}
+                  {count >= 8 && <span style={{ marginLeft: 6, color: 'var(--good)', fontSize: 11 }}><Check size={11} /> ціль</span>}
                 </span>
               </div>
             ))}
@@ -1164,7 +1176,7 @@ export function Progress() {
 
       <div className="panel section-mb">
         <div className="panel-title">
-          📏 Вимірювання тіла (обхвати, см)
+          <Ruler size={16} /> Вимірювання тіла (обхвати, см)
         </div>
         <p style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12 }}>
           Записуй параметри обхватів для відстеження прогресу трансформації тіла.
@@ -1264,8 +1276,9 @@ export function Progress() {
                     className="btn"
                     style={{ background: 'transparent', color: 'var(--danger)', fontSize: 11, padding: '2px 6px' }}
                     title="Видалити заміри"
+                    aria-label="Видалити заміри"
                   >
-                    ✕
+                    <X size={14} />
                   </button>
                 </div>
               ))}
@@ -1291,7 +1304,7 @@ export function Progress() {
       {allNotes.length > 0 && (
         <div className="panel section-mb">
           <div className="panel-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <span>📝 Журнал нотаток дня ({filteredNotes.length}/{allNotes.length})</span>
+            <span><NotebookPen size={15} /> Журнал нотаток дня ({filteredNotes.length}/{allNotes.length})</span>
             <input
               type="text"
               placeholder="Пошук у нотатках..."
@@ -1419,7 +1432,7 @@ export function Progress() {
             />
             <select
               value={questStatusFilter}
-              onChange={(e) => setQuestStatusFilter(e.target.value as any)}
+              onChange={(e) => setQuestStatusFilter(e.target.value as typeof questStatusFilter)}
               aria-label="Статус квестів"
               style={{
                 padding: '4px 8px',
@@ -1456,7 +1469,7 @@ export function Progress() {
             </select>
             <select
               value={questTypeFilter}
-              onChange={(e) => setQuestTypeFilter(e.target.value as any)}
+              onChange={(e) => setQuestTypeFilter(e.target.value as typeof questTypeFilter)}
               aria-label="Тип квестів"
               style={{
                 padding: '4px 8px',
@@ -1507,7 +1520,13 @@ export function Progress() {
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontWeight: 700, color: 'var(--gold)' }}>+{q.xp} XP</div>
                   <div style={{ fontSize: 11, color: q.done ? 'var(--good)' : 'var(--text-dim)' }}>
-                    {q.done ? '✓ Виконано' : 'Активний'}
+                    {q.done ? (
+                      <>
+                        <Check size={11} /> Виконано
+                      </>
+                    ) : (
+                      'Активний'
+                    )}
                   </div>
                 </div>
               </div>

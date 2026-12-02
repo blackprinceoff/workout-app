@@ -45,8 +45,26 @@ describe('Стандарти коду FitQuest (Автоперевірка)', ()
       const content = fs.readFileSync(file, 'utf8')
       const lines = content.split('\n')
       lines.forEach((line, idx) => {
-        if (/:\\s*any\\b/.test(line) || /as\\s+any\\b/.test(line)) {
+        if (/:\s*any\b/.test(line) || /as\s+any\b/.test(line)) {
           violations.push(`${file}:${idx + 1} -> ${line.trim()}`)
+        }
+      })
+    }
+
+    expect(violations).toEqual([])
+  })
+
+  it('не містить емодзі та юнікод-піктограм у продакшн коді src/', () => {
+    const srcFiles = walkDir('src')
+    const violations: string[] = []
+
+    for (const file of srcFiles) {
+      const content = fs.readFileSync(file, 'utf8')
+      const lines = content.split('\n')
+      lines.forEach((line, idx) => {
+        const matches = line.match(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu)
+        if (matches) {
+          violations.push(`${file}:${idx + 1} -> ${matches.join(' ')}`)
         }
       })
     }

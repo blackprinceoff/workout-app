@@ -1,4 +1,5 @@
 import { generateDailyQuests } from '../game/quests'
+import { createBossState, ensureBossState, normalizeBossState } from '../game/bosses'
 import { dateKey, shiftDateKey } from '../game/dates'
 import { levelInfo } from '../game/leveling'
 import {
@@ -70,6 +71,7 @@ export function createInitialState(): GameState {
     notesByDate: {},
     waterByDate: { [today]: 0 },
     onboardingDone: false,
+    boss: createBossState(today),
     events: [],
   }
 }
@@ -169,6 +171,9 @@ function migrateRaw(raw: unknown): unknown {
     }
     next.settings = s
   }
+  if (version < 17) {
+    next.boss = createBossState(dateKey())
+  }
   return next
 }
 
@@ -177,13 +182,14 @@ export function normalizeState(raw: unknown): GameState | null {
   const r = migrateRaw(raw) as Partial<GameState>
   if (typeof r.totalXp !== 'number' || !Number.isFinite(r.totalXp) || r.totalXp < 0) return null
   const base = createInitialState()
+  const currentDate = isDateKey(r.currentDate) ? r.currentDate : base.currentDate
   const questsByDate = Object.fromEntries(
     Object.entries(r.questsByDate ?? {}).filter(([, v]) => isQuestList(v)),
   )
   return {
     ...base,
     ...r,
-    currentDate: isDateKey(r.currentDate) ? r.currentDate : base.currentDate,
+    currentDate,
     stats: { ...base.stats, ...pickNonNeg(r.stats, ['strength', 'endurance', 'agility']) },
     perCategoryDone: { ...base.perCategoryDone, ...pickNonNeg(r.perCategoryDone, Object.keys(EMPTY_CATEGORY)) },
     habit: toNonNeg(r.habit),
@@ -270,6 +276,7 @@ export function normalizeState(raw: unknown): GameState | null {
           )
         : {},
     onboardingDone: r.onboardingDone === true,
+    boss: normalizeBossState(r.boss, currentDate),
     events: [],
   }
 }
@@ -374,6 +381,7 @@ export function rollover(state: GameState, todayIso: string = dateKey()): GameSt
     return {
       ...state,
       currentDate: today,
+      boss: ensureBossState(state.boss, today),
       questsByDate: {
         ...state.questsByDate,
         [today]:
@@ -460,6 +468,7 @@ export function rollover(state: GameState, todayIso: string = dateKey()): GameSt
   next = {
     ...next,
     currentDate: today,
+    boss: ensureBossState(next.boss, today),
     questsByDate: {
       ...next.questsByDate,
       [today]: generateDailyQuests(today, level, next.dayIntensity, false, new Set(), lastStrengthIds),

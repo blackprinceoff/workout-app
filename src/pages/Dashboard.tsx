@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useGame } from '../state/GameContext'
 import { playAchievement } from '../utils/sound'
 import { CLASS_BY_LEVEL, CATEGORY_LABELS, HABIT_DAY_GAIN, STAT_LABELS } from '../game/constants'
-import { lastNDays, shiftDateKey, weekdayShort } from '../game/dates'
+import { lastNDays, shiftDateKey } from '../game/dates'
 import { xpMultiplier } from '../game/leveling'
 import { QUEST_TEMPLATES } from '../game/quests'
 import { getCompanionInfo } from '../game/companion'
@@ -10,8 +10,9 @@ import { ACHIEVEMENTS, getAchievementProgress } from '../game/achievements'
 import {
   BarChart3,
   CategoryGlyph,
-  Crown,
+  Droplets,
   Flame,
+  GlassWater,
   ScrollText,
   Shield,
   Sparkles,
@@ -21,6 +22,7 @@ import {
   Trophy,
   Zap,
 } from '../components/Glyphs'
+import { BossBattleCard } from '../components/boss/BossBattleCard'
 import type { QuestCategory, StatKey } from '../game/types'
 
 export function Dashboard({ onNavigate }: { onNavigate: (page: string) => void }) {
@@ -244,7 +246,7 @@ export function Dashboard({ onNavigate }: { onNavigate: (page: string) => void }
 
       <WaterTracker />
       <DailyQuote />
-      <WeeklyBossWidget onNavigate={onNavigate} />
+      <BossBattleCard />
       <DailyNoteWidget />
       <QuickWeightWidget />
       <QuickRoutinesWidget />
@@ -451,7 +453,8 @@ function WaterTracker() {
     <div className="panel section-mb" style={{ marginTop: 16, padding: 14 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>
-          <span>💧 Трекер води (Гідратація)</span>
+          <Droplets size={16} />
+          <span>Трекер води (Гідратація)</span>
         </div>
         <div style={{ fontSize: 13, color: 'var(--gold-bright)', fontWeight: 600 }}>
           {waterCount} / {target} склянок ({Math.round(waterCount * 0.25 * 10) / 10} л)
@@ -459,7 +462,8 @@ function WaterTracker() {
       </div>
       {waterCount >= target && (
         <div style={{ marginBottom: 10, padding: '6px 10px', borderRadius: 6, background: 'rgba(234, 179, 8, 0.15)', border: '1px solid var(--gold)', fontSize: 12, color: 'var(--gold-bright)', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span>✨ Ціль гідратації на сьогодні досягнуто! Чудова робота!</span>
+          <Sparkles size={14} />
+          <span>Ціль гідратації на сьогодні досягнуто! Чудова робота!</span>
         </div>
       )}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
@@ -486,7 +490,7 @@ function WaterTracker() {
                 transition: 'all 0.15s ease',
               }}
             >
-              🥛
+              <GlassWater size={16} />
             </button>
           )
         })}
@@ -574,55 +578,6 @@ function DailyQuote() {
   )
 }
 
-function WeeklyBossWidget({ onNavigate }: { onNavigate: (page: string) => void }) {
-  const { state } = useGame()
-  const days7 = lastNDays(7, state.currentDate)
-  const wonDays = days7.filter((d) => {
-    const qs = state.questsByDate[d] ?? []
-    return qs.length > 0 && qs.every((q) => q.done)
-  }).length
-
-  return (
-    <div className="panel section-mb" style={{ marginTop: 16, padding: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>
-          <Crown size={16} color="var(--gold)" />
-          <span>Бос тижня (7 днів)</span>
-        </div>
-        <button
-          type="button"
-          className="btn btn-sm"
-          onClick={() => onNavigate('progress')}
-          style={{ padding: '2px 8px', fontSize: 12 }}
-        >
-          Деталі
-        </button>
-      </div>
-      <p style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 10 }}>
-        Сім днів без прогулів — перемога над босом. Золота клітинка — ідеальний день.
-      </p>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        {days7.map((d) => {
-          const qs = state.questsByDate[d] ?? []
-          const all = qs.length > 0 && qs.every((q) => q.done)
-          const partial = qs.some((q) => q.done)
-          const level = all ? 'l4' : partial ? 'l2' : 'l0'
-          return (
-            <div
-              key={d}
-              className={`heat-cell ${level} ${d === state.currentDate ? 'today' : ''}`}
-              title={`${weekdayShort(d)} ${d} · ${qs.filter((q) => q.done).length}/${qs.length} квестів`}
-            />
-          )
-        })}
-        <span style={{ fontSize: 13, fontWeight: 600, color: wonDays === 7 ? 'var(--gold-bright)' : 'var(--text-dim)', marginLeft: 4 }}>
-          {wonDays === 7 ? '🏆 Перемога!' : `${wonDays}/7 днів`}
-        </span>
-      </div>
-    </div>
-  )
-}
-
 function DailyNoteWidget() {
   const { state, setNote } = useGame()
   const today = state.currentDate
@@ -638,10 +593,10 @@ function DailyNoteWidget() {
   }
 
   const presets = [
-    '💪 Чудове тренування!',
-    '🔥 Виклався на максимум',
-    '⚡ Легке відновлення',
-    '🧘 Розтяжка та мобільність',
+    'Чудове тренування!',
+    'Виклався на максимум',
+    'Легке відновлення',
+    'Розтяжка та мобільність',
   ]
 
   return (
@@ -781,25 +736,25 @@ function QuickRoutinesWidget() {
 
   const routines = [
     {
-      name: '💪 Базова сила',
+      name: 'Базова сила',
       quests: [
-        { title: '💪 Віджимання від підлоги', category: 'strength' as QuestCategory, xp: 20, stat: 'strength' as StatKey },
-        { title: '🦵 Глибокі присідання', category: 'strength' as QuestCategory, xp: 15, stat: 'strength' as StatKey },
-        { title: '🧱 Планка класична', category: 'core' as QuestCategory, xp: 15, stat: 'endurance' as StatKey },
+        { title: 'Віджимання від підлоги', category: 'strength' as QuestCategory, xp: 20, stat: 'strength' as StatKey },
+        { title: 'Глибокі присідання', category: 'strength' as QuestCategory, xp: 15, stat: 'strength' as StatKey },
+        { title: 'Планка класична', category: 'core' as QuestCategory, xp: 15, stat: 'endurance' as StatKey },
       ],
     },
     {
-      name: '🔥 Прес та кор',
+      name: 'Прес та кор',
       quests: [
-        { title: '🧱 Планка класична', category: 'core' as QuestCategory, xp: 15, stat: 'endurance' as StatKey },
-        { title: '🔄 Скручування на прес', category: 'core' as QuestCategory, xp: 15, stat: 'strength' as StatKey },
+        { title: 'Планка класична', category: 'core' as QuestCategory, xp: 15, stat: 'endurance' as StatKey },
+        { title: 'Скручування на прес', category: 'core' as QuestCategory, xp: 15, stat: 'strength' as StatKey },
       ],
     },
     {
-      name: '🧘 Мобільність',
+      name: 'Мобільність',
       quests: [
-        { title: '🧘 Ранкова розтяжка', category: 'mobility' as QuestCategory, xp: 15, stat: 'agility' as StatKey },
-        { title: '🤸 Обертання суглобів', category: 'mobility' as QuestCategory, xp: 10, stat: 'agility' as StatKey },
+        { title: 'Ранкова розтяжка', category: 'mobility' as QuestCategory, xp: 15, stat: 'agility' as StatKey },
+        { title: 'Обертання суглобів', category: 'mobility' as QuestCategory, xp: 10, stat: 'agility' as StatKey },
       ],
     },
   ]

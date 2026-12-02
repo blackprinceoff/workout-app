@@ -97,7 +97,7 @@ export function Achievements() {
         </button>
         <select
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as any)}
+          onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
           aria-label="Сортування трофеїв"
           style={{
             padding: '6px 12px',

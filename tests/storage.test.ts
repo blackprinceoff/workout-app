@@ -334,6 +334,15 @@ describe('normalizeState — міграції', () => {
     expect(s.weightHistory).toEqual([{ date: '2026-01-01', valueKg: 80 }])
     expect(s.notesByDate).toEqual({ '2026-01-01': 'Good day' })
   })
+
+  it('v16 → current: додано тижневого боса з повним HP', () => {
+    const s = normalizeState({ version: 16, totalXp: 100, settings: { weeklyTargetDays: 5 } })!
+    expect(s.version).toBe(STATE_VERSION)
+    expect(s.settings.weeklyTargetDays).toBe(5)
+    expect(s.boss.active.hpRemaining).toBe(s.boss.active.maxHp)
+    expect(s.boss.active.strikes).toEqual([])
+    expect(s.boss.trophies).toEqual([])
+  })
 })
 
 describe('normalizeState — стійкість до керованого JSON (імпорт)', () => {

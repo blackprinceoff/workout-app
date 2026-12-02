@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { reducer } from '../src/state/GameContext'
 import { createInitialState } from '../src/state/storage'
 import { generateDailyQuests } from '../src/game/quests'
-import type { GameState, MuscleGroup } from '../src/game/types'
+import type { DailyQuest, GameState, MuscleGroup } from '../src/game/types'
+import { createBossState } from '../src/game/bosses'
 
 const MONDAY = '2026-09-21'
 
@@ -171,5 +172,77 @@ describe('reducer — SET_LANGUAGE', () => {
     expect(next.settings.language).toBe('en')
     const back = reducer(next, { type: 'SET_LANGUAGE', language: 'uk' })
     expect(back.settings.language).toBe('uk')
+  })
+})
+
+function bossQuest(patch: Partial<DailyQuest> = {}): DailyQuest {
+  return {
+    id: 'boss-quest',
+    templateId: 'pushup',
+    variantId: 'l1',
+    title: 'Віджимання',
+    description: '',
+    category: 'strength',
+    difficulty: 2,
+    stat: 'strength',
+    xp: 20,
+    main: true,
+    done: false,
+    completedAt: null,
+    ...patch,
+  }
+}
+
+describe('reducer — тижневий бос', () => {
+  it('Виконаний квест завдає шкоди босу та пише удар у лог', () => {
+    const boss = createBossState(MONDAY)
+    const q = bossQuest()
+    const s = stateFor({ boss, questsByDate: { [MONDAY]: [q] } })
+    const next = reducer(s, { type: 'COMPLETE_QUEST', questId: q.id })
+    expect(next.boss.active.hpRemaining).toBeLessThan(boss.active.hpRemaining)
+    expect(next.boss.active.strikes).toHaveLength(1)
+    expect(next.boss.active.strikes[0].questId).toBe(q.id)
+  })
+
+  it('Скасування квесту повертає здоров\'я боса', () => {
+    const boss = createBossState(MONDAY)
+    const q = bossQuest()
+    const s = stateFor({ boss, questsByDate: { [MONDAY]: [q] } })
+    const done = reducer(s, { type: 'COMPLETE_QUEST', questId: q.id })
+    const undone = reducer(done, { type: 'UNCOMPLETE_QUEST', questId: q.id })
+    expect(undone.boss.active.hpRemaining).toBe(boss.active.hpRemaining)
+    expect(undone.boss.active.strikes).toHaveLength(0)
+  })
+
+  it('Перемога над босом дає трофей, нагороду XP і подію', () => {
+    const boss = createBossState(MONDAY)
+    const q = bossQuest()
+    const s = stateFor({
+      boss: { ...boss, active: { ...boss.active, hpRemaining: 1 } },
+      questsByDate: { [MONDAY]: [q] },
+    })
+    const next = reducer(s, { type: 'COMPLETE_QUEST', questId: q.id })
+    expect(next.boss.active.hpRemaining).toBe(0)
+    expect(next.boss.trophies).toHaveLength(1)
+    const event = next.events.find((e) => e.type === 'bossDefeated')
+    expect(event).toBeDefined()
+    if (event?.type === 'bossDefeated') {
+      expect(event.rewardXp).toBeGreaterThan(0)
+    }
+    expect(next.totalXp).toBeGreaterThan(s.totalXp + 20)
+  })
+
+  it('Скасування переможного квесту знімає трофей і нагороду', () => {
+    const boss = createBossState(MONDAY)
+    const q = bossQuest()
+    const s = stateFor({
+      boss: { ...boss, active: { ...boss.active, hpRemaining: 1 } },
+      questsByDate: { [MONDAY]: [q] },
+    })
+    const won = reducer(s, { type: 'COMPLETE_QUEST', questId: q.id })
+    const undone = reducer(won, { type: 'UNCOMPLETE_QUEST', questId: q.id })
+    expect(undone.boss.trophies).toHaveLength(0)
+    expect(undone.boss.active.hpRemaining).toBe(1)
+    expect(undone.totalXp).toBe(s.totalXp)
   })
 })

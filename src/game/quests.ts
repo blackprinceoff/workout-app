@@ -969,14 +969,14 @@ export function swapFor(
           (t) => t.category === quest.category && !present.has(t.id),
         )
         const rest = mains.filter((t) => t.rest && !present.has(t.id))
-        const any = mains.filter((t) => !present.has(t.id))
+        const remaining = mains.filter((t) => !present.has(t.id))
         return sameMuscle.length > 0
           ? sameMuscle
           : sameCat.length > 0
             ? sameCat
             : rest.length > 0
               ? rest
-              : any
+              : remaining
       })()
     : available.filter((t) => !t.main && !present.has(t.id))
 

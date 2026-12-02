@@ -2,11 +2,12 @@ import { type CSSProperties, type ReactNode } from 'react'
 import type { GameEvent } from '../game/types'
 import { ACHIEVEMENTS } from '../game/achievements'
 import { Confetti } from './Confetti'
-import { Flame, HeartPulse, Sparkles, Swords, Trophy } from './Glyphs'
+import { Crown, Flame, HeartPulse, Sparkles, Swords, Trophy } from './Glyphs'
 
 export function EventLayer({ events }: { events: GameEvent[] }) {
   const levelUp = events.find((e) => e.type === 'levelup')
   const unlock = events.find((e) => e.type === 'unlock')
+  const bossWin = events.find((e) => e.type === 'bossDefeated')
   const achievements = events.filter((e) => e.type === 'achievement')
   const hasBossWeek = achievements.some((e) => e.achievementId === 'boss_week')
   const dayComplete = events.some((e) => e.type === 'dayComplete')
@@ -27,8 +28,13 @@ export function EventLayer({ events }: { events: GameEvent[] }) {
           <Confetti />
         </>
       )}
-      {(dayComplete || hasBossWeek) && <Confetti />}
+      {(dayComplete || hasBossWeek || bossWin) && <Confetti />}
       <div className="toast-area" role="status" aria-live="polite">
+        {bossWin?.type === 'bossDefeated' && (
+          <Toast>
+            <Crown size={18} color="var(--gold)" /> Боса «{bossWin.bossTitle}» переможено! Трофей: «{bossWin.trophyTitle}», +{bossWin.rewardXp} XP
+          </Toast>
+        )}
         {achievements.length > 0 &&
           achievements.map((e, i) =>
             e.type === 'achievement' ? (

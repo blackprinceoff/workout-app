@@ -136,6 +136,18 @@ export const ACHIEVEMENTS: AchievementDef[] = [
       }),
   },
   {
+    id: 'boss_slayer',
+    title: 'Перший трофей',
+    description: 'Переможи будь-якого тижневого боса',
+    check: (s) => s.boss.trophies.length >= 1,
+  },
+  {
+    id: 'boss_veteran',
+    title: 'Гроза босів',
+    description: 'Здобудь 5 трофеїв тижневих босів',
+    check: (s) => s.boss.trophies.length >= 5,
+  },
+  {
     id: 'cardio_master',
     title: 'Майстер кардіо',
     description: 'Виконай 20 кардіо-квестів',
@@ -224,6 +236,10 @@ export function getAchievementProgress(id: string, state: import('./types').Game
       }).length
       return `${completedCount}/7 днів`
     }
+    case 'boss_slayer':
+      return `${Math.min(1, state.boss.trophies.length)}/1`
+    case 'boss_veteran':
+      return `${Math.min(5, state.boss.trophies.length)}/5`
     case 'cardio_master':
       return `${Math.min(20, state.perCategoryDone.cardio)}/20`
     case 'strength_master':
@@ -294,6 +310,10 @@ export function getAchievementProgressRatio(id: string, state: import('./types')
       }).length
       return completedCount / 7
     }
+    case 'boss_slayer':
+      return Math.min(1, state.boss.trophies.length)
+    case 'boss_veteran':
+      return Math.min(1, state.boss.trophies.length / 5)
     case 'cardio_master':
       return Math.min(1, state.perCategoryDone.cardio / 20)
     case 'strength_master':

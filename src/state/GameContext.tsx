@@ -19,6 +19,7 @@ import {
   sickTokensLeft,
 } from './storage'
 import { checkAchievements } from '../game/achievements'
+import { applyBossStrike, revertBossStrike } from '../game/bosses'
 import { shiftDateKey } from '../game/dates'
 import { classNameFor, levelInfo, xpMultiplier } from '../game/leveling'
 import { effectiveLoad, generateDailyQuests, swapFor, unlocksBetween } from '../game/quests'
@@ -121,9 +122,31 @@ function completeOne(state: GameState, questId: string, done: boolean): GameStat
       },
     }
 
+    const strike = applyBossStrike(next.boss, day, q, state.streak)
+    if (strike) {
+      const strikeEvents: GameEvent[] = strike.defeatedNow
+        ? [
+            ...next.events,
+            {
+              type: 'bossDefeated',
+              bossId: strike.bossId,
+              bossTitle: strike.bossTitle,
+              trophyTitle: strike.trophyTitle,
+              rewardXp: strike.rewardXp,
+            },
+          ]
+        : next.events
+      next = {
+        ...next,
+        boss: strike.state,
+        totalXp: next.totalXp + strike.rewardXp,
+        events: strikeEvents,
+      }
+    }
+
     const oldLevel = levelOf(state)
     const newLevel = levelOf(next)
-    let events: GameEvent[] = [...next.events]
+    const events: GameEvent[] = [...next.events]
     if (newLevel > oldLevel) {
       events.push({ type: 'levelup', level: newLevel, className: classNameFor(newLevel) })
       const newItems = unlocksBetween(oldLevel, newLevel)
@@ -142,8 +165,6 @@ function completeOne(state: GameState, questId: string, done: boolean): GameStat
 
     next = unlockAchievements(next, newLevel, (id) => ({ type: 'achievement', achievementId: id }))
 
-    // Бонус за ідеальний день нараховується ОДИН раз (анти-ферма) — лише на переході
-    // «не повний → повний», і знімається при скасуванні повноти дня.
     if (isAllDone && !wasAllDone && !state.dayBonusClaimed) {
       next = {
         ...next,
@@ -154,7 +175,6 @@ function completeOne(state: GameState, questId: string, done: boolean): GameStat
       next = unlockAchievements(next, levelOf(next), (id) => ({ type: 'achievement', achievementId: id }))
     }
   } else {
-    // Рефанд повертає реально виграний XP (з множником серії/звички), а не сиру базу.
     const refund = Math.max(1, Math.round(q.xp * xpMultiplier(state.streak, state.habit)))
     const stats = { ...next.stats }
     if (q.stat) stats[q.stat] = Math.max(0, stats[q.stat] - 1)
@@ -167,6 +187,15 @@ function completeOne(state: GameState, questId: string, done: boolean): GameStat
         ...next.perCategoryDone,
         [q.category]: Math.max(0, next.perCategoryDone[q.category] - 1),
       },
+    }
+
+    const revert = revertBossStrike(next.boss, day, questId)
+    if (revert) {
+      next = {
+        ...next,
+        boss: revert.state,
+        totalXp: Math.max(0, next.totalXp - revert.refundXp),
+      }
     }
 
     if (wasAllDone && !isAllDone && state.dayBonusClaimed) {
@@ -596,9 +625,10 @@ export function useGame(): GameContextValue {
 function playSoundsForEvents(events: GameEvent[], enabled: boolean) {
   if (!enabled) return
   const hasLevelUp = events.some((e) => e.type === 'levelup')
+  const hasBossWin = events.some((e) => e.type === 'bossDefeated')
   const hasBossWeek = events.some((e) => e.type === 'achievement' && e.achievementId === 'boss_week')
   const hasAchievement = events.some((e) => e.type === 'achievement')
-  if (hasLevelUp || hasBossWeek) void playLevelUp()
+  if (hasLevelUp || hasBossWin || hasBossWeek) void playLevelUp()
   else if (hasAchievement) void playAchievement()
   else if (events.some((e) => e.type === 'dayComplete')) void playAchievement()
   else if (events.some((e) => e.type === 'dayPartial')) void playQuest()

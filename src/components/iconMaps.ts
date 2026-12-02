@@ -73,6 +73,8 @@ export const ACHIEVEMENT_ICONS: Record<string, LucideIcon> = {
   balanced: Scale,
   nights_watch: Armchair,
   boss_week: Crown,
+  boss_slayer: Swords,
+  boss_veteran: Crown,
   cardio_master: Activity,
   strength_master: Dumbbell,
 }

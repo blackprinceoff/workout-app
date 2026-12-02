@@ -76,6 +76,7 @@ export type GameEvent =
   | { type: 'levelup'; level: number; className: string }
   | { type: 'unlock'; items: { templateId: string; title: string; minLevel: number }[] }
   | { type: 'achievement'; achievementId: string }
+  | { type: 'bossDefeated'; bossId: string; bossTitle: string; trophyTitle: string; rewardXp: number }
   | { type: 'dayComplete' }
   | { type: 'dayPartial' }
   | { type: 'newRecord'; streak: number }
@@ -99,6 +100,36 @@ export interface BodyMeasurementEntry {
   hips?: number
   arms?: number
   thighs?: number
+}
+
+export interface BossStrike {
+  questId: string
+  questTitle: string
+  date: string
+  damage: number
+  weaknessHit: boolean
+}
+
+export interface BossBattle {
+  weekKey: string
+  bossId: string
+  maxHp: number
+  hpRemaining: number
+  strikes: BossStrike[]
+  defeatedAt: string | null
+}
+
+export interface BossTrophy {
+  bossId: string
+  weekKey: string
+  defeatedAt: string
+  totalDamage: number
+  strikeCount: number
+}
+
+export interface BossState {
+  active: BossBattle
+  trophies: BossTrophy[]
 }
 
 export interface GameState {
@@ -130,6 +161,7 @@ export interface GameState {
   notesByDate: Record<string, string>
   waterByDate: Record<string, number>
   onboardingDone: boolean
+  boss: BossState
   events: GameEvent[]
 }
 

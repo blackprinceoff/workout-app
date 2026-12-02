@@ -4,14 +4,21 @@ import { formatUa } from '../game/dates'
 import { levelInfo, powerScore } from '../game/leveling'
 import { playAchievement } from '../utils/sound'
 import {
+  AtSign,
   Award,
   Bell,
+  ClipboardList,
   Download,
+  Link2,
+  MessageCircle,
+  Moon,
   Save,
   Scale,
   Settings as SettingsIcon,
+  Sun,
   Upload,
   User,
+  Volume2,
 } from '../components/Glyphs'
 
 export function Settings() {
@@ -59,10 +66,10 @@ export function Settings() {
 
   const getSummaryText = () => {
     return [
-      `⚔️ FitQuest: ${state.profile.name} (${level.className}) — Рівень ${level.level}`,
-      `🔥 Серія: ${state.streak} дн. (рекорд ${state.bestStreak})`,
-      `🛡️ Звичка: ${Math.round(state.habit)}/100 · Загалом XP: ${Math.floor(state.totalXp)}`,
-      `💪 Сила персонажа: ${score} · Квестів виконано: ${state.totalQuestsDone}`,
+      `FitQuest: ${state.profile.name} (${level.className}) — Рівень ${level.level}`,
+      `Серія: ${state.streak} дн. (рекорд ${state.bestStreak})`,
+      `Звичка: ${Math.round(state.habit)}/100 · Загалом XP: ${Math.floor(state.totalXp)}`,
+      `Сила персонажа: ${score} · Квестів виконано: ${state.totalQuestsDone}`,
       ` «Шлях від дивана до легенди»`,
     ].join('\n')
   }
@@ -118,9 +125,9 @@ export function Settings() {
     const levelInfoObj = levelInfo(state.totalXp)
     const score = powerScore(state)
     const md = [
-      `# ⚔️ FitQuest — Звіт Героя: ${state.profile.name}`,
+      `# FitQuest — Звіт Героя: ${state.profile.name}`,
       ``,
-      `## 🛡️ Основні показники`,
+      `## Основні показники`,
       `- **Клас**: ${levelInfoObj.className} (Рівень ${levelInfoObj.level})`,
       `- **Загалом XP**: ${Math.floor(state.totalXp)}`,
       `- **Серія**: ${state.streak} дн. (рекорд: ${state.bestStreak} дн.)`,
@@ -129,10 +136,10 @@ export function Settings() {
       `- **Виконано квестів**: ${state.totalQuestsDone}`,
       `- **Днів у шляху**: ${state.daysCounted}`,
       ``,
-      `## 📊 Характеристики`,
+      `## Характеристики`,
       ...statsList.map((s) => `- **${s.key}**: ${s.value}`),
       ``,
-      `## ⚖️ Вага та тіло`,
+      `## Вага та тіло`,
       `- Поточна вага: ${state.profile.weightKg} кг (ціль: ${state.profile.targetWeightKg} кг)`,
       `- Записів ваги: ${state.weightHistory.length}`,
       `- Записів обхватів: ${state.bodyMeasurements.length}`,
@@ -390,23 +397,23 @@ export function Settings() {
             <div className="settings-hint">Поділіться досягненнями у Telegram, X (Twitter) або скопіюйте у буфер обміну</div>
             {copiedSummary && (
               <div style={{ color: 'var(--good)', fontSize: 12, marginTop: 4 }}>
-                Звіт скопійовано у буфер обміну! 📋
+                Звіт скопійовано у буфер обміну!
               </div>
             )}
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn btn-gold btn-sm" onClick={handleCopySummary}>
-              <Award size={14} /> Скопіювати звіт
+              <ClipboardList size={14} /> Скопіювати звіт
             </button>
             <button className="btn btn-sm" style={{ background: 'var(--surface-sub)', border: '1px solid var(--border-solid)', color: 'var(--text)' }} onClick={handleShareTelegram}>
-              💬 Telegram
+              <MessageCircle size={14} /> Telegram
             </button>
             <button className="btn btn-sm" style={{ background: 'var(--surface-sub)', border: '1px solid var(--border-solid)', color: 'var(--text)' }} onClick={handleShareTwitter}>
-              🐦 Twitter (X)
+              <AtSign size={14} /> Twitter (X)
             </button>
             {typeof navigator !== 'undefined' && 'share' in navigator && (
               <button className="btn btn-sm" style={{ background: 'var(--surface-sub)', border: '1px solid var(--border-solid)', color: 'var(--text)' }} onClick={handleWebShare}>
-                🔗 Поділитись...
+                <Link2 size={14} /> Поділитись...
               </button>
             )}
           </div>
@@ -443,7 +450,7 @@ export function Settings() {
               onClick={playAchievement}
               title="Перевірити звук"
             >
-              🔊 Тест
+              <Volume2 size={14} /> Тест
             </button>
             <button
               type="button"
@@ -541,7 +548,15 @@ export function Settings() {
             style={{ background: 'var(--surface-sub)', color: 'var(--text)', border: '1px solid var(--border-solid)' }}
             onClick={toggleTheme}
           >
-            {state.settings.theme === 'light' ? '🌙 Темна' : '☀️ Світла'}
+            {state.settings.theme === 'light' ? (
+              <>
+                <Moon size={14} /> Темна
+              </>
+            ) : (
+              <>
+                <Sun size={14} /> Світла
+              </>
+            )}
           </button>
         </div>
       </div>

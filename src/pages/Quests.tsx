@@ -12,7 +12,7 @@ import { formatUa, shiftDateKey } from '../game/dates'
 import { dayKindOf, effectiveLoad, QUEST_TEMPLATES, warmFactor } from '../game/quests'
 import { classNameFor, levelInfo, xpMultiplierParts } from '../game/leveling'
 import type { DailyQuest, Intensity, MuscleGroup, QuestCategory, StatKey } from '../game/types'
-import { CategoryGlyph, Check, Dumbbell, Flame, RefreshCw, ScrollText, Shield, Sparkles, StatGlyph, Target, Timer } from '../components/Glyphs'
+import { CategoryGlyph, Check, Droplets, Dumbbell, Flame, GlassWater, NotebookPen, RefreshCw, ScrollText, Shield, Sparkles, StatGlyph, Target, Timer, X } from '../components/Glyphs'
 import { playAchievement, playTimerDone } from '../utils/sound'
 
 const INTENSITIES: Intensity[] = ['light', 'normal', 'intense']
@@ -199,7 +199,7 @@ function TabataTimer() {
     return m > 0 ? `${m}хв ${s < 10 ? '0' : ''}${s}с` : `${s}с`
   }
 
-  const phaseLabel = phase === 'work' ? '🔥 Робота (HIIT)' : phase === 'rest' ? '🍃 Відпочинок' : phase === 'finished' ? '🎉 Тренування завершено!' : '⏱️ Tabata / HIIT Таймер'
+  const phaseLabel = phase === 'work' ? 'Робота (HIIT)' : phase === 'rest' ? 'Відпочинок' : phase === 'finished' ? 'Тренування завершено!' : 'Tabata / HIIT Таймер'
 
   return (
     <div className="panel section-mb" style={{ padding: 12 }}>
@@ -274,7 +274,7 @@ function QuestsWaterWidget() {
     <div className="panel section-mb" style={{ padding: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
-          💧 Гідратація під час тренування
+          <Droplets size={16} /> Гідратація під час тренування
         </div>
         <div style={{ fontSize: 12, color: 'var(--gold-bright)', fontWeight: 600 }}>
           {waterCount} / {target} скл. ({Math.round(waterCount * 0.25 * 10) / 10} л)
@@ -305,7 +305,7 @@ function QuestsWaterWidget() {
                 transition: 'all 0.15s ease',
               }}
             >
-              🥛
+              <GlassWater size={14} />
             </button>
           )
         })}
@@ -537,14 +537,14 @@ export function Quests() {
 
       <div className="panel section-mb" style={{ padding: 12 }}>
         <div className="settings-label" style={{ fontSize: 13, marginBottom: 6 }}>
-          📝 Нотатка дня / Самопочуття
+          <NotebookPen size={14} /> Нотатка дня / Самопочуття
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
           {[
-            '💪 Чудове тренування, повний заряд!',
-            '🔥 Важкий день, але я впорався!',
-            '🧘 Легкий день відновлення.',
-            '⚡ Бадьорий і продуктивний день.',
+            'Чудове тренування, повний заряд!',
+            'Важкий день, але я впорався!',
+            'Легкий день відновлення.',
+            'Бадьорий і продуктивний день.',
           ].map((preset) => (
             <button
               key={preset}
@@ -648,7 +648,7 @@ export function Quests() {
         />
         <select
           value={questSort}
-          onChange={(e) => setQuestSort(e.target.value as any)}
+          onChange={(e) => setQuestSort(e.target.value as typeof questSort)}
           aria-label="Сортування квестів"
           style={{
             background: 'var(--panel)',
@@ -762,10 +762,10 @@ export function Quests() {
             <div className="settings-label" style={{ fontSize: 13 }}>Швидкі шаблони власних квестів</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
               {[
-                { title: '🔥 Планка 60с', category: 'core' as QuestCategory, xp: 15, stat: 'strength' as StatKey },
-                { title: '💪 50 Віджимань', category: 'strength' as QuestCategory, xp: 20, stat: 'strength' as StatKey },
-                { title: '🏃‍♂️ Кардіо 15 хв', category: 'cardio' as QuestCategory, xp: 25, stat: 'endurance' as StatKey },
-                { title: '🧘 Ранкова розтяжка', category: 'mobility' as QuestCategory, xp: 15, stat: 'agility' as StatKey },
+                { title: 'Планка 60с', category: 'core' as QuestCategory, xp: 15, stat: 'strength' as StatKey },
+                { title: '50 Віджимань', category: 'strength' as QuestCategory, xp: 20, stat: 'strength' as StatKey },
+                { title: 'Кардіо 15 хв', category: 'cardio' as QuestCategory, xp: 25, stat: 'endurance' as StatKey },
+                { title: 'Ранкова розтяжка', category: 'mobility' as QuestCategory, xp: 15, stat: 'agility' as StatKey },
               ].map((preset) => (
                 <button
                   key={preset.title}
@@ -785,25 +785,25 @@ export function Quests() {
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
               {[
                 {
-                  name: '⚡ Силовий комплекс',
+                  name: 'Силовий комплекс',
                   quests: [
-                    { title: '💪 Віджимання від підлоги', category: 'strength' as QuestCategory, xp: 20, stat: 'strength' as StatKey },
-                    { title: '🦵 Глибокі присідання', category: 'strength' as QuestCategory, xp: 15, stat: 'strength' as StatKey },
-                    { title: '🧱 Планка класична', category: 'core' as QuestCategory, xp: 15, stat: 'endurance' as StatKey },
+                    { title: 'Віджимання від підлоги', category: 'strength' as QuestCategory, xp: 20, stat: 'strength' as StatKey },
+                    { title: 'Глибокі присідання', category: 'strength' as QuestCategory, xp: 15, stat: 'strength' as StatKey },
+                    { title: 'Планка класична', category: 'core' as QuestCategory, xp: 15, stat: 'endurance' as StatKey },
                   ],
                 },
                 {
-                  name: '🔥 Прес та кор',
+                  name: 'Прес та кор',
                   quests: [
-                    { title: '🧱 Планка класична', category: 'core' as QuestCategory, xp: 15, stat: 'endurance' as StatKey },
-                    { title: '🔄 Скручування на прес', category: 'core' as QuestCategory, xp: 15, stat: 'strength' as StatKey },
+                    { title: 'Планка класична', category: 'core' as QuestCategory, xp: 15, stat: 'endurance' as StatKey },
+                    { title: 'Скручування на прес', category: 'core' as QuestCategory, xp: 15, stat: 'strength' as StatKey },
                   ],
                 },
                 {
-                  name: '🧘 Мобільність',
+                  name: 'Мобільність',
                   quests: [
-                    { title: '🧘 Ранкова розтяжка', category: 'mobility' as QuestCategory, xp: 15, stat: 'agility' as StatKey },
-                    { title: '🤸 Обертання суглобів', category: 'mobility' as QuestCategory, xp: 10, stat: 'agility' as StatKey },
+                    { title: 'Ранкова розтяжка', category: 'mobility' as QuestCategory, xp: 15, stat: 'agility' as StatKey },
+                    { title: 'Обертання суглобів', category: 'mobility' as QuestCategory, xp: 10, stat: 'agility' as StatKey },
                   ],
                 },
               ].map((routine) => (
@@ -958,7 +958,7 @@ export function Quests() {
                 <Dumbbell size={20} /> Енциклопедія вправ ({QUEST_TEMPLATES.length})
               </div>
               <button type="button" className="btn btn-sm" onClick={() => setShowCatalog(false)} aria-label="Закрити">
-                ✕
+                <X size={16} />
               </button>
             </div>
             <p style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12 }}>
@@ -1046,7 +1046,7 @@ export function Quests() {
                           </div>
                           <div>
                             {unlocked ? (
-                              <span style={{ color: 'var(--good)', fontSize: 11 }}>✓ Доступно</span>
+                              <span style={{ color: 'var(--good)', fontSize: 11 }}><Check size={11} /> Доступно</span>
                             ) : (
                               <span style={{ color: 'var(--text-dim)', fontSize: 11 }}>ще {v.minLevel - level.level} рівнів</span>
                             )}

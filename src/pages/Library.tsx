@@ -3,7 +3,7 @@ import { useGame } from '../state/GameContext'
 import { QUEST_TEMPLATES } from '../game/quests'
 import { levelInfo } from '../game/leveling'
 import { CATEGORY_LABELS } from '../game/constants'
-import { CategoryGlyph, StatGlyph, Dumbbell, Search, Lock, Check, X, Timer, Play, Pause, RotateCcw } from '../components/Glyphs'
+import { CategoryGlyph, StatGlyph, Dumbbell, Search, Lock, Check, X, Timer, Play, Pause, RotateCcw, Star, Trophy, Unlock } from '../components/Glyphs'
 import { playTimerDone } from '../utils/sound'
 import type { MuscleGroup, QuestCategory, QuestTemplate } from '../game/types'
 
@@ -21,8 +21,8 @@ export function Library() {
 
   const categories: { key: QuestCategory | 'all' | 'favorites' | 'completed'; label: string }[] = [
     { key: 'all', label: 'Усі' },
-    { key: 'favorites', label: '⭐ Улюблені' },
-    { key: 'completed', label: '🏆 Виконувані' },
+    { key: 'favorites', label: 'Улюблені' },
+    { key: 'completed', label: 'Виконувані' },
     { key: 'strength', label: CATEGORY_LABELS.strength },
     { key: 'core', label: CATEGORY_LABELS.core },
     { key: 'cardio', label: CATEGORY_LABELS.cardio },
@@ -51,9 +51,9 @@ export function Library() {
 
   const difficultyFilters: { key: number | 'all'; label: string }[] = [
     { key: 'all', label: 'Усі складності' },
-    { key: 1, label: '⭐ 1' },
-    { key: 2, label: '⭐⭐ 2' },
-    { key: 3, label: '⭐⭐⭐ 3' },
+    { key: 1, label: '1 — легка' },
+    { key: 2, label: '2 — середня' },
+    { key: 3, label: '3 — висока' },
   ]
 
   const hasActiveFilters = search.trim() !== '' || selectedCategory !== 'all' || selectedMuscle !== 'all' || sortOption !== 'default' || selectedDifficulty !== 'all' || onlyUnlocked
@@ -129,7 +129,7 @@ export function Library() {
           </div>
           <select
             value={sortOption}
-            onChange={(e) => setSortOption(e.target.value as any)}
+            onChange={(e) => setSortOption(e.target.value as typeof sortOption)}
             style={{
               padding: '8px 12px',
               background: 'var(--surface-sub)',
@@ -211,7 +211,7 @@ export function Library() {
               }
               onClick={() => setOnlyUnlocked(!onlyUnlocked)}
             >
-              🔓 Лише доступні
+              <Unlock size={14} /> Лише доступні
             </button>
           </div>
           {hasActiveFilters && (
@@ -268,7 +268,7 @@ export function Library() {
                   <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)', margin: 0 }}>{t.title}</h3>
                   {compCount > 0 && (
                     <div style={{ fontSize: 11, background: 'rgba(236, 200, 120, 0.15)', color: 'var(--gold-bright)', padding: '2px 6px', borderRadius: 4, display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                      🏆 Виконано: {compCount} раз(ів)
+                      <Trophy size={12} /> Виконано: {compCount} раз(ів)
                     </div>
                   )}
                 </div>
@@ -288,8 +288,9 @@ export function Library() {
                       padding: 4,
                     }}
                     title={isFav ? 'Видалити з улюблених' : 'Додати в улюблені'}
+                    aria-label={isFav ? 'Видалити з улюблених' : 'Додати в улюблені'}
                   >
-                    {isFav ? '★' : '☆'}
+                    <Star size={18} fill={isFav ? 'currentColor' : 'none'} />
                   </button>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--surface-sub)', padding: '4px 8px', borderRadius: 6 }}>
                     {t.stat && <StatGlyph stat={t.stat} size={14} />}
@@ -525,7 +526,7 @@ function ExerciseDetailModal({
 
         {!isUnlocked && (
           <div style={{ padding: 10, background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 6, color: 'var(--danger)', fontSize: 13 }}>
-            🔒 Ця вправа розблоковується на рівні {template.minLevel}. Поточний рівень: {currentLevel}.
+            <Lock size={14} /> Ця вправа розблоковується на рівні {template.minLevel}. Поточний рівень: {currentLevel}.
           </div>
         )}
 
