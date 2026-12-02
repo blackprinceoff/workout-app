@@ -1,4 +1,4 @@
-# run-improve.ps1 - supervisor for autonomous FitQuest improvement loop
+﻿# run-improve.ps1 - supervisor for autonomous FitQuest improvement loop
 # Runs the `improver` agent repeatedly, optionally continuing the SAME opencode
 # session (or starting a FRESH one every iteration), until the wall-clock timer
 # OR a usage budget expires. Prints progress between iterations.
@@ -26,6 +26,9 @@
 #                        quadratically; fresh sessions keep context small so the
 #                        token budget lasts far longer. 0 = keep the old behavior
 #                        (continue one session for the whole run).
+#   -FallbackModel       model to switch to automatically when the primary model
+#                        hits quota / 429 / TPM limits or proxy budget
+#                        (default: 'opencode/big-pickle', '' disables fallback).
 #
 # Throttling (default ON): the script runs proxy-throttle.cjs that paces requests
 # to the upstream LLM API and enforces the budgets above. Use -NoThrottle to skip
@@ -39,9 +42,10 @@ param(
     [string]$Agent = 'improver',
     [string]$SessionId = '',
     [string]$Model = 'google/gemini-3.5-flash-lite',
+    [string]$FallbackModel = 'opencode/big-pickle',
     [int]$Rpm = 12,
-    [int]$DailyReq = 1000,
-    [int]$MaxRequests = 900,
+    [int]$DailyReq = 500,
+    [int]$MaxRequests = 450,
     [int]$MaxInputTokensK = 0,
     [int]$FreshSessionEvery = 1,
     [int]$Port = 4040,
@@ -54,9 +58,14 @@ $ErrorActionPreference = 'Stop'
 if (-not $env:GEMINI_API_KEY) {
     $env:GEMINI_API_KEY = [Environment]::GetEnvironmentVariable('GEMINI_API_KEY', 'User')
 }
-if (-not $env:GEMINI_API_KEY) {
-    Write-Host 'ERROR: GEMINI_API_KEY is not set (required by google/gemini-3.5-flash-lite).' -ForegroundColor Red
-    exit 1
+if (-not $env:GEMINI_API_KEY -and ($Model -like 'google/*') -and (-not $NoThrottle)) {
+    if ($FallbackModel) {
+        Write-Host "WARNING: GEMINI_API_KEY is not set - starting directly on fallback model '$FallbackModel'." -ForegroundColor Yellow
+        $Model = $FallbackModel
+    } else {
+        Write-Host 'ERROR: GEMINI_API_KEY is not set (required by google/gemini-3.5-flash-lite).' -ForegroundColor Red
+        exit 1
+    }
 }
 
 if (-not (Get-Command opencode -ErrorAction SilentlyContinue)) {
@@ -80,8 +89,10 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $script:proxyProc = $null
 
 function Start-ThrottleProxy {
-    if ($NoThrottle) {
-        Write-Host 'Throttle proxy: disabled (-NoThrottle). Running at full rate, no budgets.' -ForegroundColor DarkYellow
+    if ($NoThrottle -or ($Model -notlike 'google/*')) {
+        if ($NoThrottle) {
+            Write-Host 'Throttle proxy: disabled (-NoThrottle). Running at full rate, no budgets.' -ForegroundColor DarkYellow
+        }
         return
     }
     if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
@@ -149,16 +160,45 @@ $script:usedSession = $SessionId
 $script:sessionStartIter = 0
 $script:stoppedNoop = $false
 $script:finalLaunched = $false
+$script:activeModel = $Model
+$script:usingFallback = ($FallbackModel -ne '' -and $Model -eq $FallbackModel)
 
-$modelLabel = if ($NoThrottle) { "$Agent (default model)" } else { $Model }
+$modelLabel = $script:activeModel
+$fallbackLabel = if ($FallbackModel -and -not $script:usingFallback) { " (fallback: $FallbackModel)" } else { '' }
 $freshLabel = if ($FreshSessionEvery -le 0) { 'same session (legacy)' } elseif ($FreshSessionEvery -eq 1) { 'fresh session per iteration' } else { "fresh session every $FreshSessionEvery iters" }
-Write-Host "FitQuest auto-improve: project=$Project minutes=$Minutes iterMinutes=$IterMinutes agent=$Agent model=$modelLabel sessions=$freshLabel" -ForegroundColor Cyan
+Write-Host "FitQuest auto-improve: project=$Project minutes=$Minutes iterMinutes=$IterMinutes agent=$Agent model=$modelLabel$fallbackLabel sessions=$freshLabel" -ForegroundColor Cyan
 
 function Get-ProxyUsage {
-    if ($NoThrottle) { return $null }
+    if ($NoThrottle -or $script:usingFallback -or ($script:activeModel -notlike 'google/*')) { return $null }
     try {
         return Invoke-RestMethod -Uri "http://127.0.0.1:$Port/usage" -TimeoutSec 5
     } catch { return $null }
+}
+
+function Test-QuotaError([string]$LogPath, [string]$ErrPath) {
+    $pattern = 'exceeded your current quota|Quota exceeded|RESOURCE_EXHAUSTED|generate_content_free_tier|rate[- ]limit|Too Many Requests|\b429\b|Daily request budget exhausted|Input-token budget exhausted|proxy_budget'
+    foreach ($path in @($ErrPath, $LogPath)) {
+        if ($path -and (Test-Path $path)) {
+            $text = Get-Content $path -Raw -ErrorAction SilentlyContinue
+            if ($text -and ($text -match $pattern)) {
+                return $true
+            }
+        }
+    }
+    return $false
+}
+
+function Switch-ToFallback([string]$Reason) {
+    if (-not $FallbackModel -or $script:activeModel -eq $FallbackModel) {
+        return $false
+    }
+    $prev = $script:activeModel
+    $script:activeModel = $FallbackModel
+    $script:usingFallback = $true
+    $script:usedSession = ''
+    $script:sessionStartIter = $script:iterCount
+    Write-Host ("  !! {0} on '{1}' -> switching to fallback model '{2}' (fresh session)." -f $Reason, $prev, $FallbackModel) -ForegroundColor Yellow
+    return $true
 }
 
 function Test-BudgetExhausted($usage) {
@@ -188,7 +228,7 @@ function Invoke-Run([string]$Msg, [bool]$Final) {
     $errPath = Join-Path $logDir "iter-$($script:iterCount)-$stamp.err.log"
 
     $argsList = @('run', '--agent', $Agent, '--auto')
-    if (-not $NoThrottle) { $argsList += @('--model', $Model) }
+    if ($script:activeModel) { $argsList += @('--model', $script:activeModel) }
     if (Test-CarrySession) {
         if ($script:usedSession) { $argsList += @('--session', $script:usedSession) }
         else { $argsList += '--continue' }
@@ -196,7 +236,7 @@ function Invoke-Run([string]$Msg, [bool]$Final) {
     $argsList += ('"' + $Msg.Replace('"', '""') + '"')
 
     $tag = if ($Final) { 'FINAL' } else { 'iter' }
-    Write-Host ("[{0}] {1}: launching opencode..." -f $script:iterCount, $tag) -ForegroundColor Yellow
+    Write-Host ("[{0}] {1}: launching opencode ({2})..." -f $script:iterCount, $tag, $script:activeModel) -ForegroundColor Yellow
 
     if (Get-Command git -ErrorAction SilentlyContinue) {
         $dirty = @(& git -C $Project status --porcelain --untracked-files=normal 2>&1)
@@ -273,15 +313,24 @@ function Invoke-Run([string]$Msg, [bool]$Final) {
         }
     }
 
-    if (-not $wasKilled -and $procSw.ElapsedMilliseconds -lt 15000) {
-        $bytes = 0
-        if (Test-Path $logPath) { $bytes += (Get-Item $logPath).Length }
-        if (Test-Path $errPath) { $bytes += (Get-Item $errPath).Length }
-        if ($bytes -lt 200) {
+    $bytes = 0
+    if (Test-Path $logPath) { $bytes += (Get-Item $logPath).Length }
+    if (Test-Path $errPath) { $bytes += (Get-Item $errPath).Length }
+
+    $quotaHit = Test-QuotaError -LogPath $logPath -ErrPath $errPath
+    $noopHit = (-not $wasKilled -and $procSw.ElapsedMilliseconds -lt 15000 -and $bytes -lt 200)
+    $switchedFallback = $false
+
+    if ($quotaHit -or $noopHit) {
+        $reason = if ($quotaHit) { 'Quota/rate-limit hit' } else { "Instant exit with no output ($bytes bytes, exit=$($p.ExitCode))" }
+        if (Switch-ToFallback $reason) {
+            $switchedFallback = $true
+            Start-Sleep -Seconds 2
+        } elseif ($noopHit) {
             $script:stoppedNoop = $true
             Write-Host ("  !! iteration exited instantly with no output ({0} bytes, exit={1})." -f $bytes, $p.ExitCode) -ForegroundColor Red
             Write-Host "  Provider/model likely unavailable (free-tier quota, 429, or wrong key). Stopping instead of burning the deadline." -ForegroundColor Red
-            return [pscustomobject]@{ keepGoing = $false; green = $false }
+            return [pscustomobject]@{ keepGoing = $false; green = $false; switchedFallback = $false }
         }
     }
 
@@ -289,8 +338,9 @@ function Invoke-Run([string]$Msg, [bool]$Final) {
     $greenTag = if ($green) { 'clean (green commit)' } else { 'dirty (WIP carried over)' }
     Write-Host ("  tree: {0}" -f $greenTag) -ForegroundColor $(if ($green) { 'Green' } else { 'Yellow' })
     return [pscustomobject]@{
-        keepGoing = ($sw.Elapsed.TotalSeconds -lt $deadline.TotalSeconds)
-        green     = $green
+        keepGoing        = ($sw.Elapsed.TotalSeconds -lt $deadline.TotalSeconds)
+        green            = $green
+        switchedFallback = $switchedFallback
     }
 }
 
@@ -298,13 +348,17 @@ try {
     do {
         $usage = Get-ProxyUsage
         $budgetExhausted = Test-BudgetExhausted $usage
+        if ($budgetExhausted) {
+            if (Switch-ToFallback "Proxy budget reached (req=$($usage.requests)/$MaxRequests)") {
+                $budgetExhausted = $false
+                $usage = $null
+            } elseif ($script:iterCount -eq 0) {
+                Write-Host "  budget already exhausted (requests=$($usage.requests), in=$([math]::Round($usage.inputTokens / 1000, 1))K) - not starting." -ForegroundColor Red
+                break
+            }
+        }
         $remainingSec = ($deadline - $sw.Elapsed).TotalSeconds
         $isFinal = $budgetExhausted -or ($remainingSec -le ([TimeSpan]::FromMinutes($IterMinutes).TotalSeconds))
-
-        if ($budgetExhausted -and $script:iterCount -eq 0) {
-            Write-Host "  budget already exhausted (requests=$($usage.requests), in=$([math]::Round($usage.inputTokens / 1000, 1))K) - not starting." -ForegroundColor Red
-            break
-        }
 
         if ($isFinal) {
             $finalGuard = " If the session summary is already committed and working tree is clean, do NOT create empty commits - just verify everything is green and stop."
@@ -334,12 +388,16 @@ try {
         }
 
         if ($isFinal) {
-            if ($result.green) {
-                Write-Host '  -> final iteration finished on a green commit - stopping the loop.' -ForegroundColor Green
+            if ($result.switchedFallback -and $sw.Elapsed.TotalSeconds -lt $deadline.TotalSeconds) {
+                Write-Host '  -> switched to fallback during final iteration - retrying with fallback model.' -ForegroundColor Yellow
             } else {
-                Write-Host '  -> final iteration done with leftover WIP (end-of-run checkpoint preserves it) - stopping the loop.' -ForegroundColor Yellow
+                if ($result.green) {
+                    Write-Host '  -> final iteration finished on a green commit - stopping the loop.' -ForegroundColor Green
+                } else {
+                    Write-Host '  -> final iteration done with leftover WIP (end-of-run checkpoint preserves it) - stopping the loop.' -ForegroundColor Yellow
+                }
+                $keepGoing = $false
             }
-            $keepGoing = $false
         }
     } while ($keepGoing -and $sw.Elapsed -lt $deadline)
 } finally {
