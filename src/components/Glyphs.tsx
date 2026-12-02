@@ -18,6 +18,8 @@ export {
   Bell,
   CalendarDays,
   Check,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   Crown,
   Download,
