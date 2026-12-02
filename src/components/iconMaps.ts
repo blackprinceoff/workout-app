@@ -47,6 +47,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   quests: ScrollText,
   progress: BarChart3,
   achievements: Trophy,
+  library: ScrollText,
   settings: Settings,
 }
 
